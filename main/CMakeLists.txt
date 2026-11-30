@@ -1,4 +1,3 @@
-
 idf_component_register(
     SRCS
         "main.cpp"
@@ -13,6 +12,8 @@ idf_component_register(
         "audio/priority_mixer.cpp"
         "audio/rx_output_stage.cpp"
         "audio/phone_audio.cpp"
+        "audio/mic_tx.cpp"
+        "audio/aec.cpp"
 
         # DSP
         "dsp/biquad.cpp"

@@ -1,5 +1,6 @@
 
 #include "phone_audio.hpp"
+#include "mic_tx.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -27,6 +28,7 @@ constexpr char TAG[] = "phone_audio";
 constexpr gpio_num_t PIN_BCLK = GPIO_NUM_26;
 constexpr gpio_num_t PIN_WS   = GPIO_NUM_27;
 constexpr gpio_num_t PIN_DIN  = GPIO_NUM_34;
+constexpr gpio_num_t PIN_DOUT = GPIO_NUM_23;
 
 constexpr uint32_t SAMPLE_RATE =
     phone_audio::SAMPLE_RATE;
@@ -138,6 +140,7 @@ std::atomic<uint32_t> read_index{0};
 std::atomic<bool> reset_requested{false};
 
 i2s_chan_handle_t rx_channel = nullptr;
+i2s_chan_handle_t tx_channel = nullptr;
 
 // ============================================================
 // Consumer state
@@ -1048,17 +1051,22 @@ void receiver_task(void *)
 
 namespace phone_audio {
 
+
 esp_err_t initialize()
 {
-    if (rx_channel != nullptr) {
+    if (
+        rx_channel != nullptr ||
+        tx_channel != nullptr
+    ) {
+
         return ESP_ERR_INVALID_STATE;
     }
 
     // ========================================================
-    // Validated inter-board I2S configuration.
+    // Full-duplex inter-board I2S
     //
-    // Bluetooth ESP32: master TX
-    // DSP ESP32: slave RX
+    // Bluetooth ESP32: master TX + RX
+    // DSP ESP32: slave TX + RX
     // ========================================================
 
     i2s_chan_config_t channel_config =
@@ -1067,18 +1075,23 @@ esp_err_t initialize()
             I2S_ROLE_SLAVE
         );
 
-    channel_config.dma_desc_num = 8;
+    channel_config.dma_desc_num = 6;
 
     channel_config.dma_frame_num = 240;
+
+    channel_config.auto_clear_after_cb =
+        false;
+
+    // Allocate both channels together.
 
     ESP_RETURN_ON_ERROR(
         i2s_new_channel(
             &channel_config,
-            nullptr,
+            &tx_channel,
             &rx_channel
         ),
         TAG,
-        "I2S RX allocation failed"
+        "Full-duplex I2S allocation failed"
     );
 
     i2s_std_config_t config = {};
@@ -1107,7 +1120,19 @@ esp_err_t initialize()
         PIN_DIN;
 
     config.gpio_cfg.dout =
-        I2S_GPIO_UNUSED;
+        PIN_DOUT;
+
+    // Same configuration as the successful
+    // full-duplex probe.
+
+    ESP_RETURN_ON_ERROR(
+        i2s_channel_init_std_mode(
+            tx_channel,
+            &config
+        ),
+        TAG,
+        "I2S TX standard mode failed"
+    );
 
     ESP_RETURN_ON_ERROR(
         i2s_channel_init_std_mode(
@@ -1119,12 +1144,18 @@ esp_err_t initialize()
     );
 
     ESP_RETURN_ON_ERROR(
-        i2s_channel_enable(
-            rx_channel
-        ),
+        i2s_channel_enable(tx_channel),
+        TAG,
+        "I2S TX enable failed"
+    );
+
+    ESP_RETURN_ON_ERROR(
+        i2s_channel_enable(rx_channel),
         TAG,
         "I2S RX enable failed"
     );
+
+    // Preserve adaptive phone audio receiver.
 
     reset_controller();
 
@@ -1145,17 +1176,40 @@ esp_err_t initialize()
             1
         ) != pdPASS
     ) {
+
         return ESP_ERR_NO_MEM;
+    }
+
+    // Start microphone uplink independently.
+    //
+    // If this worker cannot start, keep the
+    // already working downlink operational.
+
+    const esp_err_t mic_error =
+        mic_tx::initialize(tx_channel);
+
+    if (mic_error != ESP_OK) {
+
+        ESP_LOGE(
+            TAG,
+            "Microphone TX initialization failed: %s",
+            esp_err_to_name(mic_error)
+        );
+
+        ESP_LOGW(
+            TAG,
+            "Continuing with phone downlink only"
+        );
     }
 
     ESP_LOGI(
         TAG,
-        "D1.8.3d: Adaptive PCM clock sync"
+        "D1.8.6b full-duplex inter-board I2S ready"
     );
 
     ESP_LOGI(
         TAG,
-        "SLAVE RX: BCLK=26 WS=27 DIN=34"
+        "SLAVE: BCLK=26 WS=27 DIN=34 DOUT=23"
     );
 
     ESP_LOGI(
@@ -1165,47 +1219,21 @@ esp_err_t initialize()
 
     ESP_LOGI(
         TAG,
-        "Ring=%lu frames / %lu bytes",
+        "Phone RX ring=%lu frames / %lu bytes",
 
-        static_cast<unsigned long>(
-            RING_FRAMES
-        ),
+        (unsigned long)RING_FRAMES,
 
-        static_cast<unsigned long>(
-            sizeof(pcm_ring)
-        )
+        (unsigned long)sizeof(pcm_ring)
     );
 
     ESP_LOGI(
         TAG,
-        "Target=%lu frames / %lu ms",
-
-        static_cast<unsigned long>(
-            TARGET_FRAMES
-        ),
-
-        static_cast<unsigned long>(
-            TARGET_FRAMES * 1000 /
-            SAMPLE_RATE
-        )
-    );
-
-    ESP_LOGI(
-        TAG,
-        "Normal correction=+/- %ld ppm "
-        "Recovery=+/- %ld ppm",
-
-        static_cast<long>(
-            NORMAL_LIMIT_PPM
-        ),
-
-        static_cast<long>(
-            RECOVERY_LIMIT_PPM
-        )
+        "Adaptive phone RX synchronization preserved"
     );
 
     return ESP_OK;
 }
+
 
 // ============================================================
 // Nonblocking audio consumer
