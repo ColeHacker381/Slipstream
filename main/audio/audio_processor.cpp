@@ -1,4 +1,5 @@
 #include "audio_processor.hpp"
+#include "aec.hpp"
 
 #include <cstdlib>
 
@@ -239,6 +240,11 @@ void reset()
 
         limiter_output[i] = 0;
     }
+
+    aec::initialize();
+
+    aec::reset_stream();
+
 }
 
 
@@ -443,10 +449,26 @@ void process_input_block(
     int64_t dsp_start =
         esp_timer_get_time();
 
+    // ============================================================
+    // D1.8.6e: Acoustic echo cancellation
+    //
+    // Operates on the original 16 kHz
+    // microphone signal before voice
+    // filtering, noise suppression,
+    // VAD, AGC or limiting.
+    // ============================================================
+
+    aec::process_block(
+        voice_input
+    );
 
     /*
-     * H6 + H8.
-     */
+    * H6 + H8.
+    *
+    * Preserve our existing voice filters
+    * and noise suppression.
+    */
+
     process_voice_dsp(
         voice_input,
         internal_voice_output

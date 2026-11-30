@@ -17,9 +17,18 @@ esp_err_t read(
     size_t *bytes_read
 );
 
+/*
+ * RF playback with optional remote speech metadata.
+ *
+ * rf_speech_active must correspond to the RF
+ * samples supplied in this particular block.
+ *
+ * Existing callers default to no ducking.
+ */
 esp_err_t write(
     const void *samples,
-    size_t bytes
+    size_t bytes,
+    bool rf_speech_active = false
 );
 
 }

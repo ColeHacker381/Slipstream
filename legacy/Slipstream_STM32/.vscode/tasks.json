@@ -1,0 +1,662 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "STM32: Configure Debug",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--preset",
+                "Debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build Debug",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "Debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Configure Debug",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            }
+        },
+        {
+            "label": "STM32: Flash and Run",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-lc",
+                "PROGRAMMER=$(find \"$HOME/.local/share/stm32cube/bundles/programmer\" -type f -name STM32_Programmer_CLI | sort -V | tail -1) && echo \"Using $PROGRAMMER\" && \"$PROGRAMMER\" -c port=SWD -w \"${workspaceFolder}/build/Debug/Slipstream_STM32.elf\" -v -rst"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build Debug",
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            }
+        },
+        {
+            "label": "STM32: Configure Release",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--preset",
+                "Release"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build Release",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "Release"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Configure Release",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Configure Performance100",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--preset",
+                "Performance100"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build Performance100",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "Performance100"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Configure Performance100",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            }
+        },
+        {
+            "label": "STM32: Flash Performance100",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "flash100.sh"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            }
+        },
+        {
+            "label": "STM32: Build and Flash Performance100",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "STM32: Build Performance100",
+                "STM32: Flash Performance100"
+            ],
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Configure Opus Benchmark C5",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--preset",
+                "Performance100",
+                "-DS13_OPUS_BENCHMARK=ON",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS13_OPUS_COMPLEXITY=5",
+                "-DS13_OPUS_INCLUDE_DIR=${workspaceFolder}/third_party/opus/include",
+                "-DS13_OPUS_LIBRARY=${workspaceFolder}/build/opus-fixed-m4f/libopus.a"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build Opus Benchmark C5",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "Performance100"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Configure Opus Benchmark C5",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            }
+        },
+        {
+            "label": "STM32: Build and Flash Opus Benchmark C5",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "STM32: Build Opus Benchmark C5",
+                "STM32: Flash Performance100"
+            ],
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Build Opus fixed O3 library",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "setup_opus.sh",
+                "fixed-o3"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "STM32: Configure Opus C0 O3",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--preset",
+                "Performance100",
+                "-DS13_OPUS_BENCHMARK=ON",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS13_OPUS_COMPLEXITY=0",
+                "-DS13_OPUS_INCLUDE_DIR=${workspaceFolder}/third_party/opus/include",
+                "-DS13_OPUS_LIBRARY=${workspaceFolder}/build/opus-fixed-o3-m4f/libopus.a"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build Opus fixed O3 library",
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build Opus C0 O3",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "Performance100"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Configure Opus C0 O3",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash Opus C0 O3",
+            "dependsOn": [
+                "STM32: Build Opus C0 O3",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Configure S13 Live Stress C0",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--preset",
+                "Performance100",
+                "-DS13_OPUS_BENCHMARK=ON",
+                "-DS13_OPUS_LIVE_TEST=ON",
+                "-DS13_OPUS_COMPLEXITY=0",
+                "-DS13_OPUS_INCLUDE_DIR=${workspaceFolder}/third_party/opus/include",
+                "-DS13_OPUS_LIBRARY=${workspaceFolder}/build/opus-fixed-m4f/libopus.a",
+                "-DS13_OPUS_LIVE_DECODE=ON"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build S13 Live Stress C0",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "Performance100"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Configure S13 Live Stress C0",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash S13 Live Stress C0",
+            "dependsOn": [
+                "STM32: Build S13 Live Stress C0",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Restore DSP-only Performance100",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS13_OPUS_BENCHMARK=OFF"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Configure S13 Live TX-Only C0",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--preset",
+                "Performance100",
+                "-DS13_OPUS_BENCHMARK=ON",
+                "-DS13_OPUS_LIVE_TEST=ON",
+                "-DS13_OPUS_COMPLEXITY=0",
+                "-DS13_OPUS_INCLUDE_DIR=${workspaceFolder}/third_party/opus/include",
+                "-DS13_OPUS_LIBRARY=${workspaceFolder}/build/opus-fixed-m4f/libopus.a",
+                "-DS13_OPUS_LIVE_DECODE=OFF"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build S13 Live TX-Only C0",
+            "type": "shell",
+            "command": "cube-cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "Performance100"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Configure S13 Live TX-Only C0",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash S13 Live TX-Only C0",
+            "dependsOn": [
+                "STM32: Build S13 Live TX-Only C0",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Build Speex library",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "setup_speex.sh"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Configure S14 Speex Q6 C1",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS13_OPUS_BENCHMARK=OFF",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS14_SPEEX_BENCHMARK=ON",
+                "-DS14_SPEEX_QUALITY=6",
+                "-DS14_SPEEX_COMPLEXITY=1",
+                "-DS14_SPEEX_ROOT=${workspaceFolder}/third_party/speex",
+                "-DS14_SPEEX_BUILD=${workspaceFolder}/build/speex-fixed-m4f"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build Speex library",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash S14 Speex Q6 C1",
+            "dependsOn": [
+                "STM32: Configure S14 Speex Q6 C1",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Build G722 library",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "setup_g722.sh"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build S15 G722 Benchmark",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS13_OPUS_BENCHMARK=OFF",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS14_SPEEX_BENCHMARK=OFF",
+                "-DS15_G722_BENCHMARK=ON",
+                "-DS15_G722_ROOT=${workspaceFolder}/third_party/g722tools",
+                "-DS15_G722_BUILD=${workspaceFolder}/build/g722-m4f"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build G722 library",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash S15 G722 Benchmark",
+            "dependsOn": [
+                "STM32: Build S15 G722 Benchmark",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Build Codec2 library",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "setup_codec2.sh"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build S16 Codec2 3200 Benchmark",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS13_OPUS_BENCHMARK=OFF",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS14_SPEEX_BENCHMARK=OFF",
+                "-DS15_G722_BENCHMARK=OFF",
+                "-DS16_CODEC2_BENCHMARK=ON",
+                "-DS16_CODEC2_ROOT=${workspaceFolder}/third_party/codec2",
+                "-DS16_CODEC2_BUILD=${workspaceFolder}/build/codec2-m4f"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build Codec2 library",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash S16 Codec2 3200 Benchmark",
+            "dependsOn": [
+                "STM32: Build S16 Codec2 3200 Benchmark",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Build S17 G722 Live RX+TX",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS13_OPUS_BENCHMARK=OFF",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS14_SPEEX_BENCHMARK=OFF",
+                "-DS15_G722_BENCHMARK=OFF",
+                "-DS16_CODEC2_BENCHMARK=OFF",
+                "-DS17_G722_LIVE_TEST=ON",
+                "-DS17_G722_LIVE_DECODE=ON",
+                "-DS15_G722_ROOT=${workspaceFolder}/third_party/g722tools",
+                "-DS15_G722_BUILD=${workspaceFolder}/build/g722-m4f"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build G722 library",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash S17 G722 Live RX+TX",
+            "dependsOn": [
+                "STM32: Build S17 G722 Live RX+TX",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Build S17 G722 Live TX-Only",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS13_OPUS_BENCHMARK=OFF",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS14_SPEEX_BENCHMARK=OFF",
+                "-DS15_G722_BENCHMARK=OFF",
+                "-DS16_CODEC2_BENCHMARK=OFF",
+                "-DS17_G722_LIVE_TEST=ON",
+                "-DS17_G722_LIVE_DECODE=OFF",
+                "-DS15_G722_ROOT=${workspaceFolder}/third_party/g722tools",
+                "-DS15_G722_BUILD=${workspaceFolder}/build/g722-m4f"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build G722 library",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash S17 G722 Live TX-Only",
+            "dependsOn": [
+                "STM32: Build S17 G722 Live TX-Only",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Restore DSP-only after S17",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS17_G722_LIVE_TEST=OFF",
+                "-DS15_G722_BENCHMARK=OFF",
+                "-DS14_SPEEX_BENCHMARK=OFF",
+                "-DS13_OPUS_BENCHMARK=OFF",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS16_CODEC2_BENCHMARK=OFF"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build S18 G722 I2S3 + UART2",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS13_OPUS_BENCHMARK=OFF",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS14_SPEEX_BENCHMARK=OFF",
+                "-DS15_G722_BENCHMARK=OFF",
+                "-DS16_CODEC2_BENCHMARK=OFF",
+                "-DS17_G722_LIVE_TEST=OFF",
+                "-DS18_G722_I2S_TX=ON",
+                "-DS15_G722_ROOT=${workspaceFolder}/third_party/g722tools",
+                "-DS15_G722_BUILD=${workspaceFolder}/build/g722-m4f"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build G722 library",
+            "dependsOrder": "sequence",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "STM32: Build and Flash S18 G722 I2S3 + UART2",
+            "dependsOn": [
+                "STM32: Build S18 G722 I2S3 + UART2",
+                "STM32: Flash Performance100"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "STM32: Restore DSP-only after S18",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "build100.sh",
+                "-DS18_G722_I2S_TX=OFF",
+                "-DS17_G722_LIVE_TEST=OFF",
+                "-DS15_G722_BENCHMARK=OFF",
+                "-DS14_SPEEX_BENCHMARK=OFF",
+                "-DS13_OPUS_BENCHMARK=OFF",
+                "-DS13_OPUS_LIVE_TEST=OFF",
+                "-DS16_CODEC2_BENCHMARK=OFF"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        }
+    ]
+}

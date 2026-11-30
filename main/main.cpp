@@ -1,7 +1,7 @@
-#include "tests/h19_bluetooth_mix.hpp"
 
+#include "tests/d1_6_espnow_duplex.hpp"
 
 extern "C" void app_main(void)
 {
-    h19::run();
+    d1_6::run();
 }
